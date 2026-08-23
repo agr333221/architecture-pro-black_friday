@@ -1,46 +1,46 @@
-<mxfile host="app.diagrams.net" type="device" pages="1">
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/27.0.9 Chrome/134.0.6998.205 Electron/35.4.0 Safari/537.36" version="27.0.9">
   <diagram name="1. Шардирование" id="1-page">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1302" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="Вариант 1. Шардирование MongoDB: 2 шарда, роутер mongos, config server" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="title" value="Вариант 1. Шардирование MongoDB: 2 шарда, роутер mongos, config server" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;" parent="1" vertex="1">
           <mxGeometry x="60" y="40" width="1100" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="users" value="Пользователи" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="1">
-          <mxGeometry x="60" y="300" width="150" height="70" as="geometry" />
+        <mxCell id="users" value="Пользователи" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" parent="1" vertex="1">
+          <mxGeometry x="110" y="140" width="150" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="api" value="pymongo-api&amp;lt;br&amp;gt;(FastAPI, :8080)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="290" y="300" width="180" height="70" as="geometry" />
+        <mxCell id="api" value="pymongo-api&lt;br&gt;(FastAPI, :8080)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="95" y="310" width="180" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="router" value="mongos_router&amp;lt;br&amp;gt;(mongos, :27020)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="550" y="300" width="180" height="70" as="geometry" />
+        <mxCell id="router" value="mongos_router&lt;br&gt;(mongos, :27020)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
+          <mxGeometry x="500" y="310" width="180" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="cfg" value="configSrv&amp;lt;br&amp;gt;replSet config_server&amp;lt;br&amp;gt;(:27017)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="560" y="110" width="160" height="100" as="geometry" />
+        <mxCell id="cfg" value="configSrv&lt;br&gt;replSet config_server&lt;br&gt;(:27017)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="510" y="110" width="160" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="s1" value="shard1&amp;lt;br&amp;gt;replSet shard1&amp;lt;br&amp;gt;(:27018)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="850" y="150" width="160" height="100" as="geometry" />
+        <mxCell id="s1" value="shard1&lt;br&gt;replSet shard1&lt;br&gt;(:27018)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="760" y="110" width="160" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="s2" value="shard2&amp;lt;br&amp;gt;replSet shard2&amp;lt;br&amp;gt;(:27019)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="850" y="420" width="160" height="100" as="geometry" />
+        <mxCell id="s2" value="shard2&lt;br&gt;replSet shard2&lt;br&gt;(:27019)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="760" y="410" width="160" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="e-1" value="HTTP :8080" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="users" target="api">
+        <mxCell id="e-1" value="HTTP :8080" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" parent="1" source="users" target="api" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-2" value="MongoDB wire protocol :27020" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="api" target="router">
+        <mxCell id="e-2" value="MongoDB wire protocol :27020" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" parent="1" source="api" target="router" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-3" value="метаданные кластера :27017" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="router" target="cfg">
+        <mxCell id="e-3" value="метаданные кластера :27017" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" parent="1" source="router" target="cfg" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-4" value="чтение/запись :27018" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="router" target="s1">
+        <mxCell id="e-4" value="чтение/запись :27018" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" parent="1" source="router" target="s1" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e-5" value="чтение/запись :27019" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" edge="1" parent="1" source="router" target="s2">
+        <mxCell id="e-5" value="чтение/запись :27019" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;" parent="1" source="router" target="s2" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="note1" value="БД somedb, коллекция helloDoc.&amp;lt;br&amp;gt;Шард-ключ: { name: &amp;quot;hashed&amp;quot; } - хэшированное шардирование,&amp;lt;br&amp;gt;документы распределяются по шардам равномерно.&amp;lt;br&amp;gt;Проект Docker Compose: mongo-sharding" style="text;html=1;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="note1" value="БД somedb, коллекция helloDoc.&lt;br&gt;Шард-ключ: { name: &amp;quot;hashed&amp;quot; } - хэшированное шардирование,&lt;br&gt;документы распределяются по шардам равномерно.&lt;br&gt;Проект Docker Compose: mongo-sharding" style="text;html=1;align=left;verticalAlign=top;fontSize=12;" parent="1" vertex="1">
           <mxGeometry x="60" y="560" width="620" height="110" as="geometry" />
         </mxCell>
       </root>
