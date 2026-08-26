@@ -1,0 +1,130 @@
+name: mongo-sharding
+
+# Задание 2. Шардирование MongoDB.
+# Топология: 1 config server (RS config_server) + 2 шарда (RS shard1, shard2) + 1 роутер mongos.
+# Приложение ходит в MongoDB ТОЛЬКО через роутер mongos_router:27020.
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Config server - хранит метаданные кластера (маппинг чанков на шарды).
+  # ---------------------------------------------------------------------------
+  configSrv:
+    image: mongo:7.0
+    restart: unless-stopped
+    command:
+      - --configsvr
+      - --replSet
+      - config_server
+      - --bind_ip_all
+      - --port
+      - "27017"
+    volumes:
+      - configSrv-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27017", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Шард 1 - replica set "shard1" из одного узла.
+  # ---------------------------------------------------------------------------
+  shard1:
+    image: mongo:7.0
+    restart: unless-stopped
+    command:
+      - --shardsvr
+      - --replSet
+      - shard1
+      - --bind_ip_all
+      - --port
+      - "27018"
+    volumes:
+      - shard1-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Шард 2 - replica set "shard2" из одного узла.
+  # ---------------------------------------------------------------------------
+  shard2:
+    image: mongo:7.0
+    restart: unless-stopped
+    command:
+      - --shardsvr
+      - --replSet
+      - shard2
+      - --bind_ip_all
+      - --port
+      - "27019"
+    volumes:
+      - shard2-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Роутер mongos - единая точка входа в шардированный кластер.
+  # ---------------------------------------------------------------------------
+  mongos_router:
+    image: mongo:7.0
+    restart: unless-stopped
+    depends_on:
+      configSrv:
+        condition: service_healthy
+      shard1:
+        condition: service_healthy
+      shard2:
+        condition: service_healthy
+    command:
+      - mongos
+      - --configdb
+      - config_server/configSrv:27017
+      - --bind_ip_all
+      - --port
+      - "27020"
+    ports:
+      - "27020:27020"
+    networks:
+      - sharding-net
+
+  # ---------------------------------------------------------------------------
+  # Приложение. Используется готовый образ kazhem/pymongo_api:1.0.0
+  # (исходники того же приложения лежат в ./api_app для справки).
+  # ---------------------------------------------------------------------------
+  pymongo_api:
+    image: kazhem/pymongo_api:1.0.0
+    restart: unless-stopped
+    depends_on:
+      - mongos_router
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_URL: "mongodb://mongos_router:27020"
+      MONGODB_DATABASE_NAME: "somedb"
+    networks:
+      - sharding-net
+
+networks:
+  sharding-net:
+    driver: bridge
+
+volumes:
+  configSrv-data:
+  shard1-data:
+  shard2-data:
