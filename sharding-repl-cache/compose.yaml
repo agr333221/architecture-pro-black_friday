@@ -1,0 +1,223 @@
+name: sharding-repl-cache
+
+# Задание 4. Шардирование + репликация MongoDB + кеширование в Redis.
+# Это итоговый стенд проектной работы (задания 2, 3 и 4).
+# Топология:
+#   * config server  - replica set "config_server" (1 узел);
+#   * шард 1         - replica set "shard1": shard1-1, shard1-2, shard1-3;
+#   * шард 2         - replica set "shard2": shard2-1, shard2-2, shard2-3;
+#   * роутер mongos  - единая точка входа в кластер для приложения;
+#   * redis          - кеш ответов приложения (паттерн cache-aside).
+# Внутри одного replica set один узел PRIMARY (запись), два SECONDARY (реплики).
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Config server
+  # ---------------------------------------------------------------------------
+  configSrv:
+    image: mongo:7.0
+    restart: unless-stopped
+    command:
+      - --configsvr
+      - --replSet
+      - config_server
+      - --bind_ip_all
+      - --port
+      - "27017"
+    volumes:
+      - configSrv-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27017", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Группа репликации shard1 (три узла)
+  # ---------------------------------------------------------------------------
+  shard1-1:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: [--shardsvr, --replSet, shard1, --bind_ip_all, --port, "27018"]
+    volumes:
+      - shard1-1-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  shard1-2:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: [--shardsvr, --replSet, shard1, --bind_ip_all, --port, "27018"]
+    volumes:
+      - shard1-2-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  shard1-3:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: [--shardsvr, --replSet, shard1, --bind_ip_all, --port, "27018"]
+    volumes:
+      - shard1-3-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Группа репликации shard2 (три узла)
+  # ---------------------------------------------------------------------------
+  shard2-1:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: [--shardsvr, --replSet, shard2, --bind_ip_all, --port, "27019"]
+    volumes:
+      - shard2-1-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  shard2-2:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: [--shardsvr, --replSet, shard2, --bind_ip_all, --port, "27019"]
+    volumes:
+      - shard2-2-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  shard2-3:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: [--shardsvr, --replSet, shard2, --bind_ip_all, --port, "27019"]
+    volumes:
+      - shard2-3-data:/data/db
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # Роутер mongos
+  # ---------------------------------------------------------------------------
+  mongos_router:
+    image: mongo:7.0
+    restart: unless-stopped
+    depends_on:
+      configSrv:
+        condition: service_healthy
+      shard1-1:
+        condition: service_healthy
+      shard1-2:
+        condition: service_healthy
+      shard1-3:
+        condition: service_healthy
+      shard2-1:
+        condition: service_healthy
+      shard2-2:
+        condition: service_healthy
+      shard2-3:
+        condition: service_healthy
+    command:
+      - mongos
+      - --configdb
+      - config_server/configSrv:27017
+      - --bind_ip_all
+      - --port
+      - "27020"
+    ports:
+      - "27020:27020"
+    networks:
+      - sharding-net
+
+  # ---------------------------------------------------------------------------
+  # Redis - кеш запросов приложения к MongoDB (cache-aside).
+  # Приложение кеширует ответ эндпоинта /<collection_name>/users на 60 секунд.
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7.2
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    networks:
+      - sharding-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # ---------------------------------------------------------------------------
+  # Приложение
+  # ---------------------------------------------------------------------------
+  pymongo_api:
+    image: kazhem/pymongo_api:1.0.0
+    restart: unless-stopped
+    depends_on:
+      mongos_router:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_URL: "mongodb://mongos_router:27020"
+      MONGODB_DATABASE_NAME: "somedb"
+      REDIS_URL: "redis://redis:6379"
+    networks:
+      - sharding-net
+
+networks:
+  sharding-net:
+    driver: bridge
+
+volumes:
+  configSrv-data:
+  shard1-1-data:
+  shard1-2-data:
+  shard1-3-data:
+  shard2-1-data:
+  shard2-2-data:
+  shard2-3-data:
