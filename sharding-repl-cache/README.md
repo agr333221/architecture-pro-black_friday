@@ -138,3 +138,18 @@ docker compose start shard1-1
 ```bash
 docker compose down -v
 ```
+
+## Результат запуска
+
+Скриншоты реального прогона стенда с нуля лежат в корне репозитория,
+в каталоге [`../screenshots/`](../screenshots/):
+
+* [task04-screen01.png](../screenshots/task04-screen01.png) - `docker compose up -d`,
+  `docker compose ps` и `init-sharding.sh`;
+* [task04-screen02.png](../screenshots/task04-screen02.png) - `mongo-init.sh` и
+  `status.sh`: 1000 документов, распределение 492 / 508 по шардам, по три реплики
+  в каждой группе;
+* [task04-screen03.png](../screenshots/task04-screen03.png) - `check-cache.sh`:
+  первый запрос 1.03 с, последующие около 0.010 с;
+* [task04-screen04.png](../screenshots/task04-screen04.png) - ответ приложения
+  в браузере на `http://localhost:8080`.

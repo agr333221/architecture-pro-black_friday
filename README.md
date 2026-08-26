@@ -59,9 +59,13 @@ docker compose up -d
 ./scripts/init-sharding.sh
 ```
 
-Скрипт инициализирует replica set config-сервера, обе группы репликации
-(`shard1`, `shard2`), регистрирует шарды в кластере через `mongos`
-и включает шардирование БД `somedb` и коллекции `helloDoc`.
+Скрипт проверяет, что все контейнеры стенда запущены, инициализирует replica set
+config-сервера, обе группы репликации (`shard1`, `shard2`), регистрирует шарды
+в кластере через `mongos` и включает шардирование БД `somedb` и коллекции `helloDoc`.
+Повторный запуск безопасен. На медленной машине можно увеличить время ожидания:
+`INIT_WAIT_ATTEMPTS=180 ./scripts/init-sharding.sh`.
+
+![Запуск стенда и инициализация шардирования](screenshots/task04-screen01.png)
 
 ### 3. Наполнить базу данными
 
@@ -69,7 +73,8 @@ docker compose up -d
 ./scripts/mongo-init.sh
 ```
 
-Записывает 1000 документов в `somedb.helloDoc`.
+Записывает 1000 документов в `somedb.helloDoc`. Скрипт идемпотентный: он догоняет
+коллекцию до ровно 1000 документов, поэтому безопасен и после прерванного запуска.
 
 ### 4. Проверить кластер
 
@@ -78,7 +83,13 @@ docker compose up -d
 ```
 
 Выводит роли узлов в каждой группе репликации, список шардов и количество
-документов на каждом из них.
+документов на каждом из них. Перед подсчетом дожидается, пока SECONDARY
+догонят PRIMARY, иначе счетчики на репликах отличались бы из-за лага репликации.
+
+![Наполнение базы и состояние кластера](screenshots/task04-screen02.png)
+
+На скриншоте видно требуемое ревьюером: всего 1000 документов, распределение
+по шардам (492 и 508) и по три реплики в каждой группе.
 
 ### 5. Проверить кеширование
 
@@ -90,6 +101,11 @@ docker compose up -d
 печатая время каждого запроса. Первый запрос - промах кеша, последующие
 отрабатывают за единицы миллисекунд.
 
+![Проверка кеширования](screenshots/task04-screen03.png)
+
+Первый запрос 1.03 с, последующие около 0.010 с - требование "меньше 100 мс"
+выполняется с запасом.
+
 ### 6. Открыть приложение
 
 * <http://localhost:8080> - JSON с информацией о MongoDB и статусом кеша;
@@ -100,8 +116,15 @@ docker compose up -d
 ```jsonc
 {
   "mongo_topology_type": "Sharded",
-  "mongo_is_mongos": true,
+  "mongo_replicaset_name": null,
   "mongo_db": "somedb",
+  "read_preference": "Primary()",
+  "mongo_nodes": [["mongos_router", 27020]],
+  "mongo_primary_host": null,
+  "mongo_secondary_hosts": [],
+  "mongo_address": ["mongos_router", 27020],
+  "mongo_is_primary": true,
+  "mongo_is_mongos": true,
   "collections": { "helloDoc": { "documents_count": 1000 } },
   "shards": {
     "shard1": "shard1/shard1-1:27018,shard1-2:27018,shard1-3:27018",
@@ -115,6 +138,8 @@ docker compose up -d
 Здесь видно: общее количество документов (`collections.helloDoc.documents_count`),
 состав каждой группы репликации (`shards`) и включенный кеш (`cache_enabled`).
 Количество документов по шардам показывает `./scripts/status.sh`.
+
+![Приложение в браузере](screenshots/task04-screen04.png)
 
 ### 7. Остановить стенд
 
@@ -141,6 +166,23 @@ docker compose down -v
 Кеширование включается переменной окружения `REDIS_URL: "redis://redis:6379"`
 у сервиса `pymongo_api`.
 
+## Результаты запуска
+
+Все три стенда прогнаны с нуля: `docker compose down -v` -> `up -d` -> скрипты
+инициализации. Скриншоты сделаны на этих прогонах, файлы лежат в
+[`screenshots/`](screenshots/).
+
+| Задание | Стенд | Что на скриншоте | Файл |
+|---|---|---|---|
+| 2 | `mongo-sharding` | запуск и инициализация шардирования | [task02-screen01.png](screenshots/task02-screen01.png) |
+| 2 | `mongo-sharding` | 1000 документов, распределение 492 / 508 по шардам | [task02-screen02.png](screenshots/task02-screen02.png) |
+| 3 | `mongo-sharding-repl` | инициализация двух групп репликации по три узла | [task03-screen01.png](screenshots/task03-screen01.png) |
+| 3 | `mongo-sharding-repl` | документы по шардам и роли PRIMARY / SECONDARY на всех репликах | [task03-screen02.png](screenshots/task03-screen02.png) |
+| 4 | `sharding-repl-cache` | запуск стенда, `docker compose ps`, инициализация | [task04-screen01.png](screenshots/task04-screen01.png) |
+| 4 | `sharding-repl-cache` | документы, реплики, Redis, ответ приложения | [task04-screen02.png](screenshots/task04-screen02.png) |
+| 4 | `sharding-repl-cache` | замер кеша: 1.03 с -> 0.010 с | [task04-screen03.png](screenshots/task04-screen03.png) |
+| 4 | `sharding-repl-cache` | приложение в браузере на `localhost:8080` | [task04-screen04.png](screenshots/task04-screen04.png) |
+
 ## Промежуточные стенды
 
 Каталоги `mongo-sharding` и `mongo-sharding-repl` сохранены как этапы решения
@@ -148,6 +190,18 @@ docker compose down -v
 -> `./scripts/mongo-init.sh` -> `./scripts/status.sh`). У каждого свой `README.md`
 и свое имя проекта Compose, поэтому стенды не конфликтуют между собой.
 Одновременно запускать их не стоит: все три публикуют порты `8080` и `27020`.
+
+**Задание 2, `mongo-sharding`** - два шарда по одному узлу:
+
+![mongo-sharding: инициализация](screenshots/task02-screen01.png)
+
+![mongo-sharding: документы по шардам](screenshots/task02-screen02.png)
+
+**Задание 3, `mongo-sharding-repl`** - те же два шарда, но каждый из трех узлов:
+
+![mongo-sharding-repl: инициализация](screenshots/task03-screen01.png)
+
+![mongo-sharding-repl: документы и роли реплик](screenshots/task03-screen02.png)
 
 ## Архитектурный документ (задания 7-10)
 

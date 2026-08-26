@@ -6,25 +6,33 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# Скрипт передаем через --eval, а не в stdin: иначе mongosh считает ввод сессией
+# REPL и подмешивает в вывод свои приглашения вида "test>".
+mongo_eval() {
+  local service=$1 port=$2 script=$3
+  docker compose exec -T "$service" mongosh --port "$port" --quiet --eval "$script"
+}
+
+count_docs() {
+  local service=$1 port=$2
+  printf '  %-10s ' "$service"
+  mongo_eval "$service" "$port" '
+    const db2 = db.getSiblingDB("somedb");
+    print("somedb.helloDoc: " + db2.helloDoc.countDocuments());'
+}
+
 echo "=== Всего документов (через mongos_router) ==="
-docker compose exec -T mongos_router mongosh --port 27020 --quiet <<'EOF'
-use somedb
-print("somedb.helloDoc: " + db.helloDoc.countDocuments());
-EOF
+count_docs mongos_router 27020
 
 echo
-echo "=== shard1 ==="
-docker compose exec -T shard1 mongosh --port 27018 --quiet <<'EOF'
-use somedb
-print("somedb.helloDoc: " + db.helloDoc.countDocuments());
-EOF
+echo "=== Документов на каждом шарде ==="
+count_docs shard1 27018
+count_docs shard2 27019
 
 echo
-echo "=== shard2 ==="
-docker compose exec -T shard2 mongosh --port 27019 --quiet <<'EOF'
-use somedb
-print("somedb.helloDoc: " + db.helloDoc.countDocuments());
-EOF
+echo "=== Состав шардов, как их видит роутер ==="
+mongo_eval mongos_router 27020 \
+  'db.adminCommand("listShards").shards.forEach(s => print("  " + s._id + " -> " + s.host))'
 
 echo
 echo "=== Ответ приложения (http://localhost:8080/) ==="
